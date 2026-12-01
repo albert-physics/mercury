@@ -201,6 +201,10 @@ public:
     std::vector <bool> InDomainAll(double x, double y, double z);
     std::vector <bool> InDomainList(std::vector <int> list, double x, double y, double z);
     std::vector <double> EvalAll(double x, double y, double z);
+    // LRFs divided by their sum over enabled sensors (disabled sensors give 0)
+    std::vector <double> EvalAllNormalised(double x, double y, double z);
+    // distribute nphotons over enabled sensors (multinomial); seed < 0 means random seed
+    std::vector <int> SimulatePhotons(double x, double y, double z, int nphotons, long long seed = -1);
     std::vector <double> EvalList(std::vector <int> list, double x, double y, double z);   
     std::vector <double> EvalDrvXAll(double x, double y, double z);
     std::vector <double> EvalDrvXList(std::vector <int> list, double x, double y, double z);

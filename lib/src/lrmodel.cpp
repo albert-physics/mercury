@@ -8,6 +8,8 @@
 //#include <complex>
 #include <cstddef>
 #include <iostream>
+#include <random>
+#include <algorithm>
 
 double LRSensor::GetRadius() const
 {
@@ -374,6 +376,79 @@ std::vector <double> LRModel::EvalAll(double x, double y, double z)
     for (int i=0; i<len; i++)
         tmp[i] = Eval(i, x, y, z);
     return tmp;
+}
+
+std::vector <double> LRModel::EvalAllNormalised(double x, double y, double z)
+{
+    int len = GetSensorCount();
+    std::vector <double> fractions(len, 0.);
+    std::vector <int> enabled = GetEnabledList();
+
+    double sum = 0;
+    for (int id : enabled) {
+        fractions[id] = Eval(id, x, y, z);
+        sum += fractions[id];
+    }
+
+    if (sum <= 0) {
+        std::fill(fractions.begin(), fractions.end(), 0.);
+        return fractions;
+    }
+
+    for (int id : enabled)
+        fractions[id] /= sum;
+    return fractions;
+}
+
+std::vector <int> LRModel::SimulatePhotons(double x, double y, double z, int nphotons, long long seed)
+{
+    int len = GetSensorCount();
+    std::vector <int> counts(len, 0);
+    if (nphotons <= 0)
+        return counts;
+
+    // negative LRF values (possible in unconstrained fits) are treated as zero probability
+    std::vector <double> weights(len, 0.);
+    double total_weight = 0;
+    for (int id : GetEnabledList()) {
+        weights[id] = std::max(Eval(id, x, y, z), 0.);
+        total_weight += weights[id];
+    }
+    if (total_weight <= 0)
+        return counts;
+
+    std::mt19937_64 rng;
+    if (seed < 0)
+        rng.seed(std::random_device{}());
+    else
+        rng.seed(static_cast<unsigned long long>(seed));
+
+    int last_sensor = len - 1;
+    while (weights[last_sensor] <= 0)
+        last_sensor--;
+
+    // multinomial sampling as a chain of binomials over the remaining photons and weight
+    int photons_left = nphotons;
+    double weight_left = total_weight;
+    for (int id = 0; id < len; id++) {
+        if (photons_left == 0)
+            break;
+        if (weights[id] <= 0)
+            continue;
+        // last sensor takes the rest, so rounding in weight_left cannot lose photons
+        if (id == last_sensor) {
+            counts[id] = photons_left;
+            break;
+        }
+
+        double probability = std::min(weights[id] / weight_left, 1.0);
+        std::binomial_distribution <int> binomial(photons_left, probability);
+        counts[id] = binomial(rng);
+
+        photons_left -= counts[id];
+        weight_left -= weights[id];
+    }
+    return counts;
 }
 
 std::vector <double> LRModel::EvalList(std::vector <int> list, double x, double y, double z)
