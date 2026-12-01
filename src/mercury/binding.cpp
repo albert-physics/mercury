@@ -1,6 +1,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
+#include "lrf.h"
 #include "axial.h"
 #include "formula1.h"
 #include "formulav.h"
@@ -13,6 +14,30 @@ using namespace pybind11::literals;
 
 //void init_LRFaxial(py::module_ &m) {
 PYBIND11_MODULE(_mercury, m) {
+
+    // methods every LRF type has, inherited by the LRF classes bound below
+    py::class_<LRF>(m, "LRF")
+        .def("clone",
+            [](const LRF &self) {
+                return self.clone();
+            },
+            py::return_value_policy::take_ownership)
+        .def("inDomain", (bool (LRF::*) (double, double, double) const) &LRF::inDomain,
+             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
+        .def("isReady", &LRF::isReady)
+        .def("getRmax", &LRF::getRmax)
+        .def("eval", (double (LRF::*) (double, double, double) const) &LRF::eval,
+             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
+        .def("evalDrvX", (double (LRF::*) (double, double, double) const) &LRF::evalDrvX,
+             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
+        .def("evalDrvY", (double (LRF::*) (double, double, double) const) &LRF::evalDrvY,
+             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
+        .def("fitData", &LRF::fitData, "data"_a)
+        .def("addData", &LRF::addData, "data"_a)
+        .def("doFit", &LRF::doFit)
+        .def("clearData", &LRF::clearData)
+        .def("type", &LRF::type)
+        ;
 
     init_axial(m);
     auto m_formula = m.def_submodule("formula", "formula");

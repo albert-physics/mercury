@@ -7,52 +7,28 @@ namespace py = pybind11;
 
 void init_axial(py::module_ &m) {
 
-    py::class_<LRFaxial>(m, "LRFaxial")
+    py::class_<LRFaxial, LRF>(m, "LRFaxial")
         // Constructors
         .def(py::init<double, double, double, int>(),
             py::arg("x0"), py::arg("y0"), py::arg("rmax"), py::arg("nint"))
 //        .def(py::init<const Json &>())
         .def(py::init<std::string &>())
 
-        // Clone
-        .def("clone",
-            [](const LRFaxial &self) {
-                return self.clone();
-            },
-            py::return_value_policy::take_ownership)
-
         // Domain & readiness
-        .def("inDomain", &LRFaxial::inDomain,
-             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
-        .def("isReady", &LRFaxial::isReady)
 
         // Parameters
-        .def("getRmax", &LRFaxial::getRmax)
         .def("getNint", &LRFaxial::getNint)
         .def("GetNodes", &LRFaxial::GetNodes)
 
         // Evaluation
-        .def("eval", &LRFaxial::eval,
-             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
         .def("evalraw", &LRFaxial::evalraw,
              py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
         .def("evalAxial", &LRFaxial::evalAxial)
-        .def("evalDrvX", &LRFaxial::evalDrvX,
-             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
-        .def("evalDrvY", &LRFaxial::evalDrvY,
-             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
-
-        // Data fitting
-        .def("fitData", &LRFaxial::fitData)
-        .def("addData", &LRFaxial::addData)
-        .def("doFit", &LRFaxial::doFit)
-        .def("clearData", &LRFaxial::clearData)
 
         // Spline + JSON
 //        .def("getSpline",
 //             &LRFaxial::getSpline,
 //             py::return_value_policy::reference_internal)
-        .def("type", &LRFaxial::type)
 //        .def("ToJsonObject", &LRFaxial::ToJsonObject)
 
         // Setters

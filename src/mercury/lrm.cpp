@@ -256,25 +256,10 @@ void init_lrm(py::module& m){
         .def("SetMissingFactor", &BSfit1D::SetMissingFactor)
         ;      
 
-    py::class_<ConstrainedFit1D>(m, "ConstrainedFit1D")
-    // base class functions
+    py::class_<ConstrainedFit1D, BSfit1D>(m, "ConstrainedFit1D")
         .def(py::init<double, double, int>())
 //    	.def(py::init<Bspline1d*>())
-        .def("AddData", (void (ConstrainedFit1D::*)(std::vector <double> &, std::vector <double> &)) &ConstrainedFit1D::AddData)
-        .def("SetBinning", &ConstrainedFit1D::SetBinning)
-        .def("SetBinningAuto", &ConstrainedFit1D::SetBinningAuto)
-    	.def("Fit", (bool (ConstrainedFit1D::*)(std::vector <double> &, std::vector <double> &)) &ConstrainedFit1D::Fit)
-        .def("BinnedFit", &ConstrainedFit1D::BinnedFit)
-        .def("GetCoef", &ConstrainedFit1D::GetCoef)
-        .def("MakeSpline", &ConstrainedFit1D::MakeSpline)
-        .def("FitAndMakeSpline", &ConstrainedFit1D::FitAndMakeSpline)
     // read the underlying profile histogram
-        .def("GetBins", &ConstrainedFit1D::GetBins)
-        .def("GetMeans", &ConstrainedFit1D::GetMeans)
-        .def("GetSigmas", &ConstrainedFit1D::GetSigmas)
-        .def("GetWeights", &ConstrainedFit1D::GetWeights)
-        .def("GetXCenters", &ConstrainedFit1D::GetXCenters)
-        .def("SetMinWeight", &ConstrainedFit1D::SetMinWeight)
     // constraints
         .def("SetMinimum", &ConstrainedFit1D::SetMinimum)  
         .def("SetMaximum", &ConstrainedFit1D::SetMaximum) 
@@ -311,25 +296,10 @@ void init_lrm(py::module& m){
         .def("SetMissingFactor", &BSfit2D::SetMissingFactor)
         ;
 
-    py::class_<ConstrainedFit2D>(m, "ConstrainedFit2D")
-    // base class functions
+    py::class_<ConstrainedFit2D, BSfit2D>(m, "ConstrainedFit2D")
         .def(py::init<double, double, int, double, double, int>())
 //    	.def(py::init<Bspline2d*>())
-        .def("AddData", (void (ConstrainedFit2D::*)(std::vector <double> &, std::vector <double> &, std::vector <double> &)) &ConstrainedFit2D::AddData)
-        .def("SetBinning", &ConstrainedFit2D::SetBinning)
-        .def("SetBinningAuto", &ConstrainedFit2D::SetBinningAuto)
-    	.def("Fit", (bool (ConstrainedFit2D::*)(std::vector <double> &, std::vector <double> &, std::vector <double> &)) &ConstrainedFit2D::Fit)
-        .def("BinnedFit", &ConstrainedFit2D::BinnedFit)
-        .def("GetCoef", &ConstrainedFit2D::GetCoef)
-        .def("MakeSpline", &ConstrainedFit2D::MakeSpline)
-        .def("FitAndMakeSpline", &ConstrainedFit2D::FitAndMakeSpline)
     // read the underlying profile histogram
-        .def("GetBins", &ConstrainedFit2D::GetBins)
-        .def("GetMeans", &ConstrainedFit2D::GetMeans)
-        .def("GetSigmas", &ConstrainedFit2D::GetSigmas)
-        .def("GetWeights", &ConstrainedFit2D::GetWeights)
-        .def("GetXCenters", &ConstrainedFit2D::GetXCenters)
-        .def("GetYCenters", &ConstrainedFit2D::GetYCenters)
     // constraints
         .def("SetMinimum", &ConstrainedFit2D::SetMinimum)  
         .def("SetMaximum", &ConstrainedFit2D::SetMaximum)    
@@ -361,25 +331,9 @@ void init_lrm(py::module& m){
         .def("SetMissingFactor", &BSfit3D::SetMissingFactor)
         ;
 
-    py::class_<ConstrainedFit3D>(m, "ConstrainedFit3D")
+    py::class_<ConstrainedFit3D, BSfit3D>(m, "ConstrainedFit3D")
         .def(py::init<double, double, int, double, double, int, double, double, int>())
-        .def("AddData", (void (ConstrainedFit3D::*)(std::vector <double> &, std::vector <double> &, std::vector <double> &, std::vector <double> &)) &ConstrainedFit3D::AddData)
-        .def("SetBinning", &ConstrainedFit3D::SetBinning)
-        .def("SetBinningAuto", &ConstrainedFit3D::SetBinningAuto)
-    	.def("Fit", (bool (ConstrainedFit3D::*)(std::vector <double> &, std::vector <double> &, std::vector <double> &, std::vector <double> &)) &ConstrainedFit3D::Fit)
-        .def("BinnedFit", &ConstrainedFit3D::BinnedFit)
-        .def("MakeSpline", &ConstrainedFit3D::MakeSpline)
-        .def("FitAndMakeSpline", &ConstrainedFit3D::FitAndMakeSpline)
     // read the underlying profile histogram
-        .def("GetBins", &ConstrainedFit3D::GetBins)
-        .def("GetMeans", &ConstrainedFit3D::GetMeans)
-        .def("GetSigmas", &ConstrainedFit3D::GetSigmas)
-        .def("GetWeights", &ConstrainedFit3D::GetWeights)
-        .def("GetXCenters", &ConstrainedFit3D::GetXCenters)
-        .def("GetYCenters", &ConstrainedFit3D::GetYCenters)
-        .def("GetZCenters", &ConstrainedFit3D::GetZCenters)
-        .def("SetMinWeight", &ConstrainedFit3D::SetMinWeight)
-        .def("SetMissingFactor", &ConstrainedFit3D::SetMissingFactor)
     // constraints
         .def("SetMinimum", &ConstrainedFit3D::SetMinimum)  
         .def("SetMaximum", &ConstrainedFit3D::SetMaximum)    

@@ -8,43 +8,19 @@ namespace py = pybind11;
 using namespace pybind11::literals; 
 
 void init_formulaxy(py::module_ &m) {
-    py::class_<LRFormulaXY>(m, "LRFormulaXY")
+    py::class_<LRFormulaXY, LRF>(m, "LRFormulaXY")
         // Constructors
         .def(py::init<double, double, double, double>(),
             py::arg("xmin"), py::arg("xmax"), py::arg("ymin"), py::arg("ymax"))
 //        .def(py::init<const Json &>())
         .def(py::init<std::string &>())
 
-        // Clone
-        .def("clone",
-            [](const LRFormulaXY &self) {
-                return self.clone();
-            },
-            py::return_value_policy::take_ownership)
-
         // Domain & readiness
-        .def("inDomain", &LRFormulaXY::inDomain,
-             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
-        .def("isReady", &LRFormulaXY::isReady)
-
-        // Parameters
-        .def("getRmax", &LRFormulaXY::getRmax)
 
         // Evaluation
-        .def("eval", &LRFormulaXY::eval,
-             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
-
-        .def("evalDrvX", &LRFormulaXY::evalDrvX,
-             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
-        .def("evalDrvY", &LRFormulaXY::evalDrvY,
-             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
 
         // Data fitting
-        .def("fitData", &LRFormulaXY::fitData)
-        .def("addData", &LRFormulaXY::addData)
         .def("addDataPy", &LRFormulaXY::addDataPy)
-        .def("doFit", &LRFormulaXY::doFit)
-        .def("clearData", &LRFormulaXY::clearData)
         .def_readwrite("qtol", &LRFormulaXY::qtol)
         .def_readwrite("fvec", &LRFormulaXY::fvec)
         .def_readwrite("fjac", &LRFormulaXY::fjac)
@@ -53,7 +29,6 @@ void init_formulaxy(py::module_ &m) {
 //        .def("getSpline",
 //             &LRFormulaXY::getSpline,
 //             py::return_value_policy::reference_internal)
-        .def("type", &LRFormulaXY::type)
 //        .def("ToJsonObject", &LRFormulaXY::ToJsonObject)
 
 //  VFormula-related calls

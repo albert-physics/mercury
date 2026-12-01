@@ -7,48 +7,22 @@ namespace py = pybind11;
 using namespace pybind11::literals; 
 
 void init_formulav(py::module_ &m) {
-    py::class_<LRFormulaV>(m, "LRFormulaV")
+    py::class_<LRFormulaV, LRF>(m, "LRFormulaV")
         // Constructors
         .def(py::init<double, double, double>(),
             py::arg("x0"), py::arg("y0"), py::arg("rmax"))
 //        .def(py::init<const Json &>())
         .def(py::init<std::string &>())
 
-        // Clone
-        .def("clone",
-            [](const LRFormulaV &self) {
-                return self.clone();
-            },
-            py::return_value_policy::take_ownership)
-
         // Domain & readiness
-        .def("inDomain", &LRFormulaV::inDomain,
-             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
-        .def("isReady", &LRFormulaV::isReady)
-
-        // Parameters
-        .def("getRmax", &LRFormulaV::getRmax)
 
         // Evaluation
-        .def("eval", &LRFormulaV::eval,
-             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
         .def("evalAxial", &LRFormulaV::evalAxial)
-        .def("evalDrvX", &LRFormulaV::evalDrvX,
-             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
-        .def("evalDrvY", &LRFormulaV::evalDrvY,
-             py::arg("x"), py::arg("y"), py::arg("z") = 0.0)
-
-        // Data fitting
-        .def("fitData", &LRFormulaV::fitData)
-        .def("addData", &LRFormulaV::addData)
-        .def("doFit", &LRFormulaV::doFit)
-        .def("clearData", &LRFormulaV::clearData)
 
         // Spline + JSON
 //        .def("getSpline",
 //             &LRFormulaV::getSpline,
 //             py::return_value_policy::reference_internal)
-        .def("type", &LRFormulaV::type)
 //        .def("ToJsonObject", &LRFormulaV::ToJsonObject)
 
         // Setters
