@@ -12,11 +12,14 @@
 
 class LRModel;
 
+// Runs one single-event reconstructor per thread over a batch of events
 class ReconstructorMP
 {
 public:
-    ReconstructorMP() {;}
+    // kept so existing code still compiles; these build a centre-of-gravity reconstructor
+    [[deprecated("use RecCoG_MP, which this constructor builds")]]
     ReconstructorMP(LRModel *lrm, int n_threads);
+    [[deprecated("use RecCoG_MP, which this constructor builds")]]
     ReconstructorMP(std::string json_str, int n_threads);
     virtual ~ReconstructorMP();
 
@@ -55,38 +58,57 @@ public:
     std::vector <double> rec_z;			// reconstructed Z position
     std::vector <double> rec_e;           // reconstructed energy
     std::vector <double> rec_min;         // minimum found by reconstruction
-    std::vector <double> rec_chi2min;     // reduced (?) chi-squared from reconstruction
+    std::vector <double> rec_chi2min;     // chi-squared at the result (not divided by the degrees of freedom)
     std::vector <int> rec_dof;			// degrees of freedom
     std::vector <double> cov_xx;		// variance in x
     std::vector <double> cov_yy;		// variance in y
     std::vector <double> cov_xy;		// covariance xy
 
-// reconstructors
+// reconstructors, one per thread
     std::vector <Reconstructor*> recs;
     std::vector <int> progress; 
 // abort flag
     bool abort = false;
+
+protected:
+    ReconstructorMP() {}
+    // fills every thread with a centre-of-gravity reconstructor
+    void AddCoGThreads(LRModel *lrm, int n_threads);
+    void AddCoGThreads(std::string json_str, int n_threads);
+
+private:
+    // shared loop for both ProcessEvents versions; Guess is nullptr when no starting points are given
+    void ProcessAll(std::vector <std::vector <double> > &A, std::vector <std::vector <bool> > &Sat, std::vector <std::vector <double> > *Guess);
 };
 
+class RecCoG_MP : public ReconstructorMP
+{
+public:
+    RecCoG_MP(LRModel *lrm, int n_threads);
+    RecCoG_MP(std::string json_str, int n_threads);
+};
+
+// Batch reconstructors that fit with Minuit; setters apply to every thread's reconstructor
 class RecMinuitMP : public ReconstructorMP
 {
 public:
-    using ReconstructorMP::ReconstructorMP;
-//    RecMinuitMP(LRModel *lrm, int n_threads);
-//    RecMinuitMP(std::string json_str, int n_threads);
-//    virtual ~RecMinuitMP();
+    void setRMstepX(double val) {for (RecMinuit *r : minimisers) r->setRMstepX(val);}
+    void setRMstepY(double val) {for (RecMinuit *r : minimisers) r->setRMstepY(val);}
+    void setRMstepZ(double val) {for (RecMinuit *r : minimisers) r->setRMstepZ(val);}
+    void setRMstepEnergy(double val) {for (RecMinuit *r : minimisers) r->setRMstepEnergy(val);}
+    void setRMmaxFuncCalls(int val) {for (RecMinuit *r : minimisers) r->setRMmaxFuncCalls(val);}
+    void setRMmaxIterations(int val) {for (RecMinuit *r : minimisers) r->setRMmaxIterations(val);}
+    void setRMtolerance(double val) {for (RecMinuit *r : minimisers) r->setRMtolerance(val);}
+    void setMinuitVerbosity(int val) {for (RecMinuit *r : minimisers) r->setMinuitVerbosity(val);}
+    void setAutoE(bool val) {for (RecMinuit *r : minimisers) r->setAutoE(val);}
+    void setFixedZ(double val) {for (RecMinuit *r : minimisers) r->setFixedZ(val);}
+    void setFreeZ() {for (RecMinuit *r : minimisers) r->setFreeZ();}
 
-    void setRMstepX(double val) {for (Reconstructor* r : recs) dynamic_cast<RecMinuit*>(r)->setRMstepX(val);}
-    void setRMstepY(double val) {for (Reconstructor* r : recs) dynamic_cast<RecMinuit*>(r)->setRMstepY(val);}
-    void setRMstepZ(double val) {for (Reconstructor* r : recs) dynamic_cast<RecMinuit*>(r)->setRMstepZ(val);}
-    void setRMstepEnergy(double val) {for (Reconstructor* r : recs) dynamic_cast<RecMinuit*>(r)->setRMstepEnergy(val);}
-    void setRMmaxFuncCalls(int val) {for (Reconstructor* r : recs) dynamic_cast<RecMinuit*>(r)->setRMmaxFuncCalls(val);}
-    void setRMmaxIterations(int val) {for (Reconstructor* r : recs) dynamic_cast<RecMinuit*>(r)->setRMmaxIterations(val);}
-    void setRMtolerance(double val) {for (Reconstructor* r : recs) dynamic_cast<RecMinuit*>(r)->setRMtolerance(val);}
-    void setMinuitVerbosity(int val) {for (Reconstructor* r : recs) dynamic_cast<RecMinuit*>(r)->setMinuitVerbosity(val);}
-    void setAutoE(bool val) {for (Reconstructor* r : recs) dynamic_cast<RecMinuit*>(r)->setAutoE(val);}
-    void setFixedZ(double val) {for (Reconstructor* r : recs) dynamic_cast<RecMinuit*>(r)->setFixedZ(val);}
-    void setFreeZ() {for (Reconstructor* r : recs) dynamic_cast<RecMinuit*>(r)->setFreeZ();}
+protected:
+    // registers a thread's reconstructor; the base class owns and deletes it
+    void AddMinimiser(RecMinuit *reconstructor);
+
+    std::vector <RecMinuit*> minimisers; // the same objects as recs, with their Minuit interface
 };
 
 class RecLS_MP : public RecMinuitMP
