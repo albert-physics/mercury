@@ -209,30 +209,7 @@ void LRFxy::ToJsonObject(Json_object &json) const
 
 }
 
-double LRFxy::GetRatio(LRF* other_base) const
+ProfileHist *LRFxy::GetFitHist() const
 {
-    LRFxy *other = dynamic_cast<LRFxy*>(other_base);
-    if (!other || !(other->bsfit2d))
-        return -1;
-    
-    ProfileHist *h0 = bsfit2d->GetHist();
-    ProfileHist *h1 = other->bsfit2d->GetHist();
-
-    int nbins = h0->GetBinsTotal();
-    if (h1->GetBinsTotal() != nbins)
-        return -1;
-
-    double sumxy = 0.;
-    double sumxx = 0.;
-
-    for (int i=0; i<nbins; i++) {
-        if (h0->GetFlatBinEntries(i) && h1->GetFlatBinEntries(i))  { // must have something in both bins
-            double z0 = h0->GetFlatBinMean(i);
-            sumxy += z0*h1->GetFlatBinMean(i);
-            sumxx += z0*z0;
-        }
-    }
-
-    return ( sumxx > 0. ? sumxy/sumxx
-                        : -1 );
+    return bsfit2d ? bsfit2d->GetHist() : nullptr;
 }

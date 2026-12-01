@@ -291,32 +291,9 @@ ProfileHist *LRFaxial::GetHist()
     return bsfit->GetHist(); 
 }
 
-double LRFaxial::GetRatio(LRF* other_base) const
+ProfileHist *LRFaxial::GetFitHist() const
 {
-    LRFaxial *other = dynamic_cast<LRFaxial*>(other_base);
-    if (!other || !(other->bsfit))
-        return -1;
-    
-    ProfileHist *h0 = bsfit->GetHist();
-    ProfileHist *h1 = other->bsfit->GetHist();
-
-    int nbins = h0->GetBinsTotal();
-    if (h1->GetBinsTotal() != nbins)
-        return -1;
-
-    double sumxy = 0.;
-    double sumxx = 0.;
-
-    for (int i=0; i<nbins; i++) {
-        if (h0->GetFlatBinEntries(i) && h1->GetFlatBinEntries(i))  { // must have something in both bins
-            double z0 = h0->GetFlatBinMean(i);
-            sumxy += z0*h1->GetFlatBinMean(i);
-            sumxx += z0*z0;
-        }
-    }
-
-    return ( sumxx > 0. ? sumxy/sumxx
-                        : -1 );
+    return bsfit ? bsfit->GetHist() : nullptr;
 }
 
 /* double LRFaxial::fitRData(int npts, const double *r, const double *data)

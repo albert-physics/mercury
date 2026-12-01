@@ -1,5 +1,6 @@
 #include "lrf.h"
 #include "json11.hpp"
+#include "profileHist.h"
 
 #include "lrfaxial.h"
 #include "lrfaxial3d.h"
@@ -61,3 +62,32 @@ LRF* LRF::mkFromJson(std::string &&json_str) {
     return mkFromJson(Json::parse(json_str, gjson_err));
 }
 
+
+double LRF::GetRatio(LRF* other) const
+{
+    if (not other or other->type() != type())
+        return -1;
+
+    ProfileHist *h0 = GetFitHist();
+    ProfileHist *h1 = other->GetFitHist();
+    if (not h0 or not h1)
+        return -1;
+
+    int nbins = h0->GetBinsTotal();
+    if (h1->GetBinsTotal() != nbins)
+        return -1;
+
+    double sumxy = 0.;
+    double sumxx = 0.;
+
+    for (int i=0; i<nbins; i++) {
+        if (h0->GetFlatBinEntries(i) and h1->GetFlatBinEntries(i)) { // must have something in both bins
+            double z0 = h0->GetFlatBinMean(i);
+            sumxy += z0*h1->GetFlatBinMean(i);
+            sumxx += z0*z0;
+        }
+    }
+
+    return ( sumxx > 0. ? sumxy/sumxx
+                        : -1 );
+}

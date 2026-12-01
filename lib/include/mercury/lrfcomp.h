@@ -35,8 +35,6 @@ public:
 
     ProfileHist *GetHist();
 
-// relative gain calculation
-    double GetRatio(LRF* other) const; 
 
 // specific functions
     size_t GetCount() const {return stack.size();}

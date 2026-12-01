@@ -185,8 +185,4 @@ ProfileHist *LRFcomp::GetHist()
 
 // ToDo: think if it makes sense to have this function for composite LRFs
 // If not, revoke pure virtual status
-double LRFcomp::GetRatio(LRF* other_base) const
-{
-    return -1; // for now just report failure
-}
 

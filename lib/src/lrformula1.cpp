@@ -361,32 +361,9 @@ bool LRFormula1::doFit()
     return true;
 }
 
-double LRFormula1::GetRatio(LRF* other_base) const
+ProfileHist *LRFormula1::GetFitHist() const
 {
-    LRFormula1 *other = dynamic_cast<LRFormula1*>(other_base);
-    if (!other || !(other->h1))
-        return -1;
-    
-    ProfileHist *ha = h1;
-    ProfileHist *hb = other->h1;
-
-    int nbins = ha->GetBinsTotal();
-    if (hb->GetBinsTotal() != nbins)
-        return -1;
-
-    double sumxy = 0.;
-    double sumxx = 0.;
-
-    for (int i=0; i<nbins; i++) {
-        if (ha->GetFlatBinEntries(i) && hb->GetFlatBinEntries(i))  { // must have something in both bins
-            double z0 = ha->GetFlatBinMean(i);
-            sumxy += z0*hb->GetFlatBinMean(i);
-            sumxx += z0*z0;
-        }
-    }
-
-    return ( sumxx > 0. ? sumxy/sumxx
-                        : -1 );
+    return h1;
 }
 
 void LRFormula1::ToJsonObject(Json_object &json) const

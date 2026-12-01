@@ -227,32 +227,9 @@ ProfileHist *LRFaxial3d::GetHist()
     return bs2fit->GetHist(); 
 }
 
-double LRFaxial3d::GetRatio(LRF* other_base) const
+ProfileHist *LRFaxial3d::GetFitHist() const
 {
-    LRFaxial3d *other = dynamic_cast<LRFaxial3d*>(other_base);
-    if (!other || !(other->bs2fit))
-        return -1;
-    
-    ProfileHist *h0 = bs2fit->GetHist();
-    ProfileHist *h1 = other->bs2fit->GetHist();
-
-    int nbins = h0->GetBinsTotal();
-    if (h1->GetBinsTotal() != nbins)
-        return -1;
-
-    double sumxy = 0.;
-    double sumxx = 0.;
-
-    for (int i=0; i<nbins; i++) {
-        if (h0->GetFlatBinEntries(i) && h1->GetFlatBinEntries(i))  { // must have something in both bins
-            double z0 = h0->GetFlatBinMean(i);
-            sumxy += z0*h1->GetFlatBinMean(i);
-            sumxx += z0*z0;
-        }
-    }
-
-    return ( sumxx > 0. ? sumxy/sumxx
-                        : -1 );
+    return bs2fit ? bs2fit->GetHist() : nullptr;
 }
 
 void LRFaxial3d::ToJsonObject(Json_object &json) const

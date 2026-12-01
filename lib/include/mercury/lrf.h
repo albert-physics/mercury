@@ -64,7 +64,8 @@ public:
     virtual double getZmin() const {return zmin;}
     virtual double getZmax() const {return zmax;}
 
-    virtual double GetRatio(LRF* other) const = 0;
+    // relative gain: least-squares scale between the binned data of two LRFs of the same type, or -1
+    double GetRatio(LRF* other) const;
 
     virtual ProfileHist *GetHist() = 0;
 
@@ -79,6 +80,9 @@ public:
     static LRF* mkFromJson(std::string &&json_str);
 
 protected:
+    // histogram filled by addData(), or nullptr if no data has been added
+    virtual ProfileHist *GetFitHist() const { return nullptr; }
+
     double xmin, xmax; 	// xrange
     double ymin, ymax; 	// yrange
     double zmin, zmax; 	// zrange

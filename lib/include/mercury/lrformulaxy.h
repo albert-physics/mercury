@@ -62,8 +62,8 @@ public:
 
     ProfileHist *GetHist() {return h1;}
 
-// relative gain calculation
-    double GetRatio(LRF* other) const; 
+// histogram compared by LRF::GetRatio
+    ProfileHist *GetFitHist() const override;
 
 protected:
     void Init();

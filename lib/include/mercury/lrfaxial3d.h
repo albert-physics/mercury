@@ -44,8 +44,8 @@ public:
     void SetForcedZSlope(int val) {z_slope = val;}
     ProfileHist *GetHist();
 
-// relative gain calculation
-    double GetRatio(LRF* other) const;    
+// histogram compared by LRF::GetRatio
+    ProfileHist *GetFitHist() const override;
 
 protected:
 //   void Init();
