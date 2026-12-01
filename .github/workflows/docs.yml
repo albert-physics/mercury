@@ -2,7 +2,7 @@ name: docs
 
 on:
   push:
-    branches: [master]
+    branches: [master, docs/sphinx-site]
   pull_request:
   workflow_dispatch:
 
@@ -39,7 +39,8 @@ jobs:
           path: docs/_build/html
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    # docs/sphinx-site publishes too until the docs are merged into master
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/docs/sphinx-site')
     needs: build
     runs-on: ubuntu-latest
     environment:
