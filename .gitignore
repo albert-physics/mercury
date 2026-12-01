@@ -8,3 +8,7 @@
 # cmake build
 build
 lib/build
+
+# documentation build output
+docs/_build/
+docs/_doxygen/

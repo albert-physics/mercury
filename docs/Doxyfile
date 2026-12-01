@@ -1,0 +1,15 @@
+# Doxygen config for the C++ API pages (XML only, rendered by Breathe)
+PROJECT_NAME           = Mercury
+INPUT                  = ../lib/include/mercury
+FILE_PATTERNS          = *.h
+RECURSIVE              = NO
+OUTPUT_DIRECTORY       = _doxygen
+GENERATE_XML           = YES
+GENERATE_HTML          = NO
+GENERATE_LATEX         = NO
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+ENABLE_PREPROCESSING   = YES
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
