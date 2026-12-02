@@ -7,7 +7,7 @@ namespace py = pybind11;
 using namespace pybind11::literals; 
 
 void init_formula1(py::module_ &m) {
-    py::class_<LRFormula1, LRF>(m, "LRFormula1")
+    py::class_<LRFormula1, RadialLRF>(m, "LRFormula1")
         // Constructors
         .def(py::init<double, double, double>(),
             py::arg("x0"), py::arg("y0"), py::arg("rmax"))
@@ -34,20 +34,10 @@ void init_formula1(py::module_ &m) {
         .def_property("parameters", &LRFormula1::GetParameters, &LRFormula1::SetParameters)
 
         // Setters
-        .def("SetOrigin", &LRFormula1::SetOrigin)
-        .def("SetRmin", &LRFormula1::SetRmin)
-        .def("SetRmax", &LRFormula1::SetRmax)
         .def("SetParameters", &LRFormula1::SetParameters)
 
         // Getters
-        .def("GetRmin", &LRFormula1::GetRmin)
-        .def("GetOriginX", &LRFormula1::GetOriginX)
-        .def("GetOriginY", &LRFormula1::GetOriginY)
         .def("GetParameters", &LRFormula1::GetParameters)
-
-        // Geometry
-        .def("R", &LRFormula1::R, "x"_a, "y"_a)
-        .def("R2", &LRFormula1::R2, "x"_a, "y"_a)
 
 //        .def("GetJsonString", &LRFormula1::GetJsonString)
 //        .def("GetHist",

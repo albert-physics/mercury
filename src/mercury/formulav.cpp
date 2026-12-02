@@ -7,14 +7,12 @@ namespace py = pybind11;
 using namespace pybind11::literals; 
 
 void init_formulav(py::module_ &m) {
-    py::class_<LRFormulaV, LRF>(m, "LRFormulaV")
+    py::class_<LRFormulaV, RadialLRF>(m, "LRFormulaV")
         // Constructors
         .def(py::init<double, double, double>(),
             py::arg("x0"), py::arg("y0"), py::arg("rmax"))
 //        .def(py::init<const Json &>())
         .def(py::init<std::string &>())
-
-        // Domain & readiness
 
         // Evaluation
         .def("evalAxial", &LRFormulaV::evalAxial)
@@ -26,19 +24,9 @@ void init_formulav(py::module_ &m) {
 //        .def("ToJsonObject", &LRFormulaV::ToJsonObject)
 
         // Setters
-        .def("SetOrigin", &LRFormulaV::SetOrigin)
-        .def("SetRmin", &LRFormulaV::SetRmin)
-        .def("SetRmax", &LRFormulaV::SetRmax)
 //        .def("SetParameters", &LRFormulaV::SetParameters)
 
-        // Geometry
-        .def("R", &LRFormulaV::R)
-        .def("R2", &LRFormulaV::R2)
-
         // Getters
-        .def("GetRmin", &LRFormulaV::GetRmin)
-        .def("GetOriginX", &LRFormulaV::GetOriginX)
-        .def("GetOriginY", &LRFormulaV::GetOriginY)
 //        .def("GetParameters", &LRFormulaV::GetParameters)
 
 //  VFormula-related calls

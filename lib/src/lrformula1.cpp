@@ -94,7 +94,7 @@ struct UniFunctorW : Functor<double> {
 };
 
 LRFormula1::LRFormula1(double x0, double y0, double rmax) :
-    x0(x0), y0(y0), rmax(rmax)
+    RadialLRF(x0, y0, rmax)
 {
     Init();
 }
@@ -107,35 +107,15 @@ LRFormula1* LRFormula1::clone() const
 
 void LRFormula1::Init()
 {
-    rmin2 = rmin*rmin;
-    rmax2 = rmax*rmax;
-    xmin = x0-rmax;
-    xmax = x0+rmax;
-    ymin = y0-rmax;
-    ymax = y0+rmax;
+    InitDomain();
     valid = true;
 }
 
 LRFormula1::LRFormula1(const Json &json)
 {
-    if (!json["rmax"].is_number()) {
-        json_err = std::string("rmax missing or not a number");
+    if (not ReadRadialJson(json))
         return;
-    }
-
-// x0, y0 or rmin key not present in JSON object defaults to 0
-    x0   = json["x0"].number_value();
-    y0   = json["y0"].number_value();
-    rmin = json["rmin"].number_value();
-
-    rmax = json["rmax"].number_value();
-    if (rmax <= rmin) {
-        json_err = std::string("rmax <= rmin");
-        return;
-    }
-
     Init();
-    valid = true;
 
 // get function name and parameters
     if (!json["function"].is_string()) {
@@ -176,12 +156,6 @@ LRFormula1::LRFormula1(std::string &json_str) : LRFormula1(Json::parse(json_str,
 bool LRFormula1::isReady() const
 {
     return ready;
-}
-
-bool LRFormula1::inDomain(double x, double y, double /*z*/) const
-{
-    double r2 = R2(x,y);
-    return (r2 <= rmax2) && (r2 >= rmin2);
 }
 
 double LRFormula1::eval(double x, double y, double /*z*/) const

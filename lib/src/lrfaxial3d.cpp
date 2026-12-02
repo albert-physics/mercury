@@ -5,59 +5,27 @@
 #include "json11.hpp"
 #include "profileHist.h"
 
-#include <iostream>
 
-// ToDo: this gets pretty ugly, think about inheriting directly from LRF
-
-LRFaxial3d::LRFaxial3d(double rmax, int nint, double zmin, double zmax,
-            int nintz) : LRFaxial(0, 0, rmax, nint)
+LRFaxial3d::LRFaxial3d(double rmax, int nint, double zmin, double zmax, int nintz) :
+    RadialLRF(0, 0, rmax), nint(nint), nintz(nintz)
 {
-//    this->rmax = rmax;
-//    this->nint = nint;
     this->zmin = zmin;
     this->zmax = zmax;
-    this->nintz = nintz;
     bs2r = new Bspline2d(rmin, rmax, nint, zmin, zmax, nintz);
-//    Init();
 }
 
 LRFaxial3d* LRFaxial3d::clone() const 
 { 
     LRFaxial3d *copy = new LRFaxial3d(*this);
     copy->bs2r = bs2r ? new Bspline2d(*bs2r) : nullptr;
-    copy->compress = compress ? compress->clone() : nullptr;
     copy->compress_z = compress_z ? compress_z->clone() : nullptr;
     copy->bs2fit = bs2fit ? bs2fit->clone() : nullptr;
-// an example of an ugly part: need keep track of unused stuff 
-    copy->bsr = nullptr;
-    copy->bsfit = nullptr;
     copy->ready = false;
     return copy;
 }
 
-void LRFaxial3d::SetRmin(double val)
+void LRFaxial3d::OnRadialRangeChanged()
 {
-    rmin = val;
-    rmin2 = rmin*rmin;
-    delete bs2r;
-    bs2r = new Bspline2d(Rho(rmin), Rho(rmax), nint, RhoZ(zmin), RhoZ(zmax), nintz);
-
-    Init(); // Andr: to update xmin xmax etc
-}
-
-void LRFaxial3d::SetRmax(double val)
-{
-    rmax = val;
-    rmax2 = rmax*rmax;
-    delete bs2r;
-    bs2r = new Bspline2d(Rho(rmin), Rho(rmax), nint, RhoZ(zmin), RhoZ(zmax), nintz);
-
-    Init(); // Andr: to update xmin xmax etc
-}
-
-void LRFaxial3d::SetCompression(Compress1d *compress)
-{
-    this->compress = compress;
     delete bs2r;
     bs2r = new Bspline2d(Rho(rmin), Rho(rmax), nint, RhoZ(zmin), RhoZ(zmax), nintz);
 }
@@ -69,13 +37,18 @@ double LRFaxial3d::RhoZ(double z) const
 
 void LRFaxial3d::SetCompZ(Compress1d *compress)
 {
-    this->compress_z = compress;
-    delete bs2r;
-    bs2r = new Bspline2d(Rho(rmin), Rho(rmax), nint, RhoZ(zmin), RhoZ(zmax), nintz);    
+    delete compress_z;
+    compress_z = compress;
+    OnRadialRangeChanged();
 }
 
-LRFaxial3d::LRFaxial3d(const Json &json) : LRFaxial(json)
+LRFaxial3d::LRFaxial3d(const Json &json)
 {
+    nint = json["nint"].number_value();
+    if (not ReadRadialJson(json))
+        return;
+    ReadCompressionAndConstraints(json);
+
     if (!json["zmin"].is_number() || !json["zmax"].is_number())
         return;  
     zmin = json["zmin"].number_value();
@@ -94,16 +67,17 @@ LRFaxial3d::LRFaxial3d(const Json &json) : LRFaxial(json)
         json_err = std::string("LRFaxial3D: nint or nintz is invalid or missing");
         return;
     } else {
-        std::cout << zmin << " , " << zmax << std::endl;
-        std::cout << RhoZ(zmin) << " , " << RhoZ(zmax) << std::endl;
         bs2r = new Bspline2d(Rho(rmin), Rho(rmax), nint, RhoZ(zmin), RhoZ(zmax), nintz);
     }
 }
+
+LRFaxial3d::LRFaxial3d(std::string &json_str) : LRFaxial3d(Json::parse(json_str, gjson_err)) {}
 
 LRFaxial3d::~LRFaxial3d()
 {
     delete bs2r;
     delete bs2fit;
+    delete compress_z;
 }
 
 bool LRFaxial3d::isReady() const
@@ -113,7 +87,7 @@ bool LRFaxial3d::isReady() const
 
 bool LRFaxial3d::inDomain(double x, double y, double z) const
 {
-    return LRFaxial::inDomain(x, y) && z >= zmin && z <= zmax;
+    return RadialLRF::inDomain(x, y) and z >= zmin and z <= zmax;
 }
 
 double LRFaxial3d::eval(double x, double y, double z) const

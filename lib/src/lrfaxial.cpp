@@ -9,63 +9,22 @@
 #include <string>
 
 LRFaxial::LRFaxial(double x0, double y0, double rmax, int nint) :
-    x0(x0), y0(y0), rmax(rmax), nint(nint)
+    RadialLRF(x0, y0, rmax), nint(nint)
 {
     bsr = new Bspline1d(rmin, rmax, nint);
-    Init();
 }
 
 LRFaxial* LRFaxial::clone() const 
 { 
     LRFaxial *copy = new LRFaxial(*this);
     copy->bsr = bsr ? new Bspline1d(*bsr) : nullptr;
-    copy->compress = compress ? compress->clone() : nullptr;
     copy->bsfit = bsfit ? bsfit->clone() : nullptr;
     copy->ready = false;
     return copy;
 }
 
-void LRFaxial::Init()
+void LRFaxial::OnRadialRangeChanged()
 {
-    rmin2 = rmin*rmin;
-    rmax2 = rmax*rmax;
-    xmin = x0-rmax;
-    xmax = x0+rmax;
-    ymin = y0-rmax;
-    ymax = y0+rmax;
-}
-
-void LRFaxial::SetOrigin(double x0, double y0)
-{
-    this->x0 = x0;
-    this->y0 = y0;
-    Init();
-}
-
-void LRFaxial::SetRmin(double val)
-{
-    rmin = std::max(val, 0.);
-    rmin2 = rmin*rmin;
-    delete bsr;
-    bsr = new Bspline1d(Rho(rmin), Rho(rmax), nint);
-
-    Init(); // Andr: to update xmin xmax etc
-}
-
-void LRFaxial::SetRmax(double val)
-{
-    rmax = val;
-    rmax2 = rmax*rmax;
-    delete bsr;
-    bsr = new Bspline1d(Rho(rmin), Rho(rmax), nint);
-
-    Init(); // Andr: to update xmin xmax etc
-}
-
-void LRFaxial::SetCompression(Compress1d *compress)
-{
-    delete this->compress;
-    this->compress = compress;
     delete bsr;
     bsr = new Bspline1d(Rho(rmin), Rho(rmax), nint);
 }
@@ -78,37 +37,10 @@ void LRFaxial::SetSpline(Bspline1d *spline)
 
 LRFaxial::LRFaxial(const Json &json)
 {
-    if (!json["rmax"].is_number()) {
-        json_err = std::string("rmax missing or not a number");
-        return;
-    }
-
-// if x0, y0 or rmin key is not present in JSON object it defaults to 0
-// providing compatibility with previous version
-    x0   = json["x0"].number_value();
-    y0   = json["y0"].number_value();
-    rmin = json["rmin"].number_value();
-    rmax = json["rmax"].number_value();
     nint = json["nint"].number_value();
-    if (rmax <= rmin) {
-        json_err = std::string("rmax <= rmin");
+    if (not ReadRadialJson(json))
         return;
-    }
-    if (json["compression"].is_object())
-        compress = Compress1d::Factory(json["compression"]);
-    if (json["constraints"].is_array()) {
-        Json::array cstr = json["constraints"].array_items();
-        for (int i=0; i<cstr.size(); i++) {
-            std::string name(cstr[i].string_value());
-            if (name == "non-negative") non_negative = true;
-            if (name == "non-increasing") non_increasing = true;
-            if (name == "flattop") flattop = true;
-        }
-    }
-
-    Init();
-
-// up to this point shared with axial3d
+    ReadCompressionAndConstraints(json);
 
     if (json["response"]["bspline3"].is_object()) {
         bsr = new Bspline1d(json["response"]["bspline3"]);
@@ -128,7 +60,6 @@ LRFaxial::LRFaxial(std::string &json_str) : LRFaxial(Json::parse(json_str, json_
 LRFaxial::~LRFaxial()
 {
     delete bsr;
-    delete compress;
     delete bsfit;
 }
 
@@ -144,38 +75,6 @@ std::vector <double> LRFaxial::GetNodes() const
 bool LRFaxial::isReady() const
 {
     return ready;
-}
-
-bool LRFaxial::inDomain(double x, double y, double /*z*/) const
-{
-    double r2 = R2(x,y);
-    return (r2 <= rmax2) && (r2 >= rmin2);
-}
-
-double LRFaxial::Rho(double r) const
-{
-    return ( compress ? compress->Rho(r)
-                      : r );
-}
-
-double LRFaxial::Rho(double x, double y) const
-{
-    return ( compress ? compress->Rho(R(x, y))
-                      : R(x, y) );
-}
-
-double LRFaxial::RhoDrvX(double x, double y) const
-{
-    double drdx = (x-x0)/R(x, y);
-    return ( compress ? compress->RhoDrv(R(x, y))*drdx
-                      : drdx );
-}
-
-double LRFaxial::RhoDrvY(double x, double y) const
-{
-    double drdy = (y-y0)/R(x, y);
-    return ( compress ? compress->RhoDrv(R(x, y))*drdy
-                      : drdy );
 }
 
 double LRFaxial::eval(double x, double y, double /*z*/) const

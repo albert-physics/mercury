@@ -55,7 +55,7 @@ struct FunctorVW : Functor<double> {
 };
 
 LRFormulaV::LRFormulaV(double x0, double y0, double rmax) :
-    x0(x0), y0(y0), rmax(rmax)
+    RadialLRF(x0, y0, rmax)
 {
     Init();
     InitVF();
@@ -70,33 +70,14 @@ LRFormulaV* LRFormulaV::clone() const
 
 void LRFormulaV::Init()
 {
-    rmin2 = rmin*rmin;
-    rmax2 = rmax*rmax;
-    xmin = x0-rmax;
-    xmax = x0+rmax;
-    ymin = y0-rmax;
-    ymax = y0+rmax;
+    InitDomain();
     thread_safe = false;
 }
 
 LRFormulaV::LRFormulaV(const Json &json)
 {
-    if (!json["rmax"].is_number()) {
-        json_err = std::string("rmax missing or not a number");
+    if (not ReadRadialJson(json))
         return;
-    }
-
-// x0, y0 or rmin key not present in JSON object defaults to 0
-    x0   = json["x0"].number_value();
-    y0   = json["y0"].number_value();
-    rmin = json["rmin"].number_value();
-
-    rmax = json["rmax"].number_value();
-    if (rmax <= rmin) {
-        json_err = std::string("rmax <= rmin");
-        return;
-    }
-
     Init();
 
 // get WFormula expression and parameters
@@ -146,12 +127,6 @@ std::string LRFormulaV::InitVF()
 bool LRFormulaV::isReady() const
 {
     return ready;
-}
-
-bool LRFormulaV::inDomain(double x, double y, double /*z*/) const
-{
-    double r2 = R2(x,y);
-    return (r2 <= rmax2) && (r2 >= rmin2);
 }
 
 double LRFormulaV::eval(double x, double y, double /*z*/) const

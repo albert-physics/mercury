@@ -2,6 +2,7 @@
 #include <pybind11/stl.h>
 
 #include "lrf.h"
+#include "lrfradial.h"
 #include "axial.h"
 #include "formula1.h"
 #include "formulav.h"
@@ -37,6 +38,18 @@ PYBIND11_MODULE(_mercury, m) {
         .def("doFit", &LRF::doFit)
         .def("clearData", &LRF::clearData)
         .def("type", &LRF::type)
+        ;
+
+    // geometry shared by the radial LRFs (Axial, Formula1, FormulaV)
+    py::class_<RadialLRF, LRF>(m, "RadialLRF")
+        .def("SetOrigin", &RadialLRF::SetOrigin)
+        .def("SetRmin", &RadialLRF::SetRmin)
+        .def("SetRmax", &RadialLRF::SetRmax)
+        .def("R", &RadialLRF::R, "x"_a, "y"_a)
+        .def("R2", &RadialLRF::R2, "x"_a, "y"_a)
+        .def("GetRmin", &RadialLRF::GetRmin)
+        .def("GetOriginX", &RadialLRF::GetOriginX)
+        .def("GetOriginY", &RadialLRF::GetOriginY)
         ;
 
     init_axial(m);

@@ -1,7 +1,7 @@
 #ifndef LRFORMULAV_H
 #define LRFORMULAV_H
 
-#include "lrf.h"
+#include "lrfradial.h"
 #include "profileHist.h"
 #include <cmath>
 
@@ -15,7 +15,7 @@
 
 #include "wformula.h"
 
-class LRFormulaV : public LRF
+class LRFormulaV : public RadialLRF
 {
 public:
  LRFormulaV(double x0, double y0, double rmax);
@@ -26,10 +26,8 @@ public:
 
     virtual LRFormulaV* clone() const;
 
-    virtual bool inDomain(double x, double y, double z=0.) const;
     virtual bool isValid() const {return vf;}
     virtual bool isReady() const;
-    virtual double getRmax() const { return rmax; }
     virtual double eval(double x, double y, double z=0.) const;
     double evalAxial(double r) const;
 //    double evalDrv(double r) const;
@@ -45,9 +43,6 @@ public:
     virtual std::string type() const { return std::string("FormulaV"); }
     virtual void ToJsonObject(Json_object &json) const;
 
-    void SetOrigin(double x, double y) {x0 = x; y0 = y; Init();}
-    void SetRmin(double r) { rmin = std::max(r, 0.); Init();}
-    void SetRmax(double r) { rmax = r; Init();}
 
 //  VFormula-related calls
     // setters
@@ -68,14 +63,7 @@ public:
     std::vector<std::string> GetFuncMap() {return vf->GetFuncMap();} 
     std::string GetVersion() {return std::string("1.0");}   
 
-// calculation of radius + provision for compression
-    double R(double x, double y) const {return sqrt((x-x0)*(x-x0)+(y-y0)*(y-y0));}
-    double R2(double x, double y) const {return (x-x0)*(x-x0)+(y-y0)*(y-y0);}
-
 // public getters
-    double GetRmin() const {return rmin;}
-    double GetOriginX() const {return x0;}
-    double GetOriginY() const {return y0;}
     ProfileHist *GetHist() {return h1;}
     
 
@@ -86,11 +74,6 @@ protected:
     void Init();
 
 protected:
-    double x0 = 0., y0 = 0.;  // center
-    double rmin = 0.;    // domain
-    double rmax = 0.;	// domain
-    double rmin2;   // domain
-    double rmax2;	// domain
 
 // prof. histogram used for binned fitting
     ProfileHist1D *h1 = nullptr; 
