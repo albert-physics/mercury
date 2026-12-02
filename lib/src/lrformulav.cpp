@@ -6,7 +6,6 @@
 
 //#include <iostream>
 #include <cstddef>
-#include <stdexcept>
 #include <string>
 #include <algorithm>
 #include <vector>
@@ -81,19 +80,7 @@ LRFormulaV::LRFormulaV(const Json &json)
     Init();
 
 // get WFormula expression and parameters
-
-    parnames.clear();
-    parvals.clear();
-    Json::array names, vals;
-    if (json["parnames"].is_array())
-        names = json["parnames"].array_items();
-    if (json["parvals"].is_array())
-        vals = json["parvals"].array_items();
-    for (size_t i = 0; i<names.size(); i++) {
-        parnames.push_back(names[i].string_value());
-        parvals.push_back(vals[i].number_value());
-    }
-    
+    parameters.ReadJson(json);
     if (json["expression"].is_string())
         expression = json["expression"].string_value();
 
@@ -107,10 +94,8 @@ std::string LRFormulaV::InitVF()
     delete vf;
     vf = new WFormula();
 //    std::cout << "InitVF\n";
-    for (size_t i = 0; i<parnames.size(); i++) {
-//        std::cout << "name: " << parnames[i] << " = " << parvals[i] << std::endl;
-        vf->AddConstant(parnames[i], parvals[i]);
-    }
+    for (size_t i = 0; i<parameters.names.size(); i++)
+        vf->AddConstant(parameters.names[i], parameters.values[i]);
 
     vf->AddVariable("r");
 
@@ -156,26 +141,8 @@ double LRFormulaV::evalAxial(double r) const
 //     return r < rzerod ? 0 : evalDrv(r)*(y-y0)/r;
 // }
 
-void LRFormulaV::SetParameter(std::string name, double val)
-{
-    const auto it = std::find(parnames.begin(), parnames.end(), name);
-    if (it == parnames.end()) {
-        parnames.push_back(name);
-        parvals.push_back(val);
-    } else {
-        size_t n = it - parnames.begin();
-        parnames[n] = name;
-        parvals[n] = val;
-    }
-}
 
-double LRFormulaV::GetParameter(std::string name)
-{
-    const auto it = std::find(parnames.begin(), parnames.end(), name);
-    return it != parnames.end() ? parvals[it - parnames.begin()] : nan("");
-}
 
-//std::vector<double> LRFormulaV::GetParVector() {return parvals;}
 
 bool LRFormulaV::fitData(const std::vector <LRFdata> &data)
 {
@@ -188,40 +155,14 @@ bool LRFormulaV::fitData(const std::vector <LRFdata> &data)
         va.push_back(d.val);
     }
 
- //  map std::vectors to ArrayXd objects
- // caveat: the data memory is shared between two objects!
+    // Eigen views of the data (the memory is shared with the vectors above)
     Eigen::Map<Eigen::VectorXd> x(vr.data(), static_cast<Eigen::Index>(vr.size()));
     Eigen::Map<Eigen::VectorXd> y(va.data(), static_cast<Eigen::Index>(va.size()));
 
-// use current parameter set as initial guess
-    Eigen::VectorXd p(parvals.size());
-    for (size_t i=0; i<parvals.size(); i++)
-        p(i) = parvals[i];
-
-    // Wrap with numerical differentiation
+    // the current parameters are the starting point
+    Eigen::VectorXd p = parameters.AsVector();
     FunctorV functor(x, y, vf);
-
-    Eigen::NumericalDiff<FunctorV> numDiff(functor);
-    Eigen::LevenbergMarquardt<Eigen::NumericalDiff<FunctorV>> lm(numDiff);
-
-    // Run LM optimization
-    lm.parameters.maxfev = maxfev;   // max iterations
-    lm.parameters.ftol = ftol;
-    lm.parameters.xtol = xtol;
-
-    auto status = lm.minimize(p);
-    fit_status = status;
-    if (status < 1 || status > 4) {
-        error_msg = std::string("FormulaV: LM fit failed with status ") + std::to_string(status);
-//        throw std::runtime_error(std::string("FormulaV: LM fit failed with status ") + std::to_string(status));
-        return false;
-    }
-
-    for (size_t i=0; i<parvals.size(); i++)
-        parvals[i] = p(i);
-
-    ready = true;
-    return true;
+    return AcceptFit(RunLevenbergMarquardt(functor, p, fit_settings), p);
 }
 
 bool LRFormulaV::addData(const std::vector <LRFdata> &data)
@@ -253,53 +194,30 @@ bool LRFormulaV::addDataPy(const std::vector <Vec4data> &data)
 bool LRFormulaV::doFit()
 {
     if (!h1 || h1->GetEntriesTotal() == 0. ) {
-//        error_msg = std::string("FormulaV: No binned data to fit. Call AddData() first");
-        throw std::runtime_error(std::string("FormulaV: No binned data to fit. Call AddData() first"));
+        error_msg = std::string("FormulaV: No binned data to fit. Call addData() first");
         return false;
     }
 
-    std::vector<double> vx, va, vw;
-    // extract the accumulated binned data from the profile histogram
-    for (int ix=0; ix<nbins; ix++) {
-        double w = h1->GetBinEntries(ix);
-        if (w > 0.5) {
-            vx.push_back(h1->GetBinCenterX(ix));
-            va.push_back(h1->GetBinMean(ix));
-            vw.push_back(w);
-        }
-    }
+    BinnedData1D binned = ExtractBinnedData(h1, nbins);
+    Eigen::Index nfilled = binned.x.size();
+    Eigen::Map<Eigen::VectorXd> x(binned.x.data(), nfilled);
+    Eigen::Map<Eigen::VectorXd> y(binned.mean.data(), nfilled);
+    Eigen::Map<Eigen::VectorXd> w(binned.weight.data(), nfilled);
 
-    Eigen::Map<Eigen::VectorXd> x(vx.data(), static_cast<Eigen::Index>(vx.size()));
-    Eigen::Map<Eigen::VectorXd> y(va.data(), static_cast<Eigen::Index>(va.size()));
-    Eigen::Map<Eigen::VectorXd> w(vw.data(), static_cast<Eigen::Index>(vw.size()));
-
-    // use current parameter set as initial guess
-    Eigen::VectorXd p(parvals.size());
-    for (size_t i=0; i<parvals.size(); i++)
-        p(i) = parvals[i];
-
-    // Wrap with numerical differentiation
+    // the current parameters are the starting point
+    Eigen::VectorXd p = parameters.AsVector();
     FunctorVW functor(x, y, w, vf);
+    return AcceptFit(RunLevenbergMarquardt(functor, p, fit_settings), p);
+}
 
-    Eigen::NumericalDiff<FunctorVW> numDiff(functor);
-    Eigen::LevenbergMarquardt<Eigen::NumericalDiff<FunctorVW>> lm(numDiff);
-
-    // Run LM optimization
-    lm.parameters.maxfev = maxfev;   // max iterations
-    lm.parameters.ftol = ftol;
-    lm.parameters.xtol = xtol;
-
-    auto status = lm.minimize(p);
+bool LRFormulaV::AcceptFit(int status, const Eigen::VectorXd &fitted)
+{
     fit_status = status;
-    if (status < 1 || status > 4) {
+    if (not FitConverged(status)) {
         error_msg = std::string("FormulaV: LM fit failed with status ") + std::to_string(status);
-//        throw std::runtime_error(std::string("FormulaV: LM fit failed with status ") + std::to_string(status));
         return false;
     }
-
-    for (size_t i=0; i<parvals.size(); i++)
-        parvals[i] = p(i);
-    
+    parameters.SetFromVector(fitted);
     ready = true;
     return true;
 }
@@ -318,12 +236,6 @@ void LRFormulaV::ToJsonObject(Json_object &json) const
     json["y0"] = y0;
 
     json["expression"] = expression;
-
-    // we store names and values of the parameters in separate arrays
-    // another option vould be an array of objects {name, val} 
-    // not sure which way is better...
-
-    json["parnames"] = parnames;
-    json["parvals"] = parvals;
+    parameters.WriteJson(json);
 }
 

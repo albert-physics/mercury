@@ -14,6 +14,7 @@
 #include <map>
 
 #include "wformula.h"
+#include "formulafit.h"
 
 class LRFormulaV : public RadialLRF
 {
@@ -46,14 +47,14 @@ public:
 
 //  VFormula-related calls
     // setters
-    void SetParameter(std::string name, double val);
+    void SetParameter(std::string name, double val) {parameters.Set(name, val);}
     void SetExpression(std::string expr) {expression = expr;}
     // call this to update the virtual machine if parameter names of expression were changed
     std::string InitVF();  
 
     // getters
-    double GetParameter(std::string name);
-    std::vector<double> GetParVector() const {return parvals;}
+    double GetParameter(std::string name) {return parameters.Get(name);}
+    std::vector<double> GetParVector() const {return parameters.values;}
 
 // VM-debugging
     std::vector<std::string> GetPrg() {return vf->GetPrg();}
@@ -72,6 +73,8 @@ public:
 
 protected:
     void Init();
+    // records a fit's outcome; on success takes the fitted parameters
+    bool AcceptFit(int status, const Eigen::VectorXd &fitted);
 
 protected:
 
@@ -82,20 +85,13 @@ protected:
 // VFormula
     WFormula *vf = nullptr;
     std::string expression = std::string("");   // expression to parse
-// vectors because parameters passed in a vector to functors
-    std::vector<std::string> parnames;             // parameter names
-    std::vector<double> parvals;                   // parameter values
-    std::map<std::string, size_t> parmap;          // map for bookkeeping
-
-// Minimizer parameters
-    int maxfev = 200;   // max iterations
-    double ftol = 1e-5;
-    double xtol = 1e-5;
+    FormulaParameters parameters;   // in the order the functors take them
+    FitSettings fit_settings;       // defaults 200 evaluations, tolerances 1e-5
 
 public: 
-    void SetMaxFEV(int val) {maxfev = val;}
-    void SetFtol(int val) {ftol = val;}
-    void SetXtol(int val) {xtol = val;}
+    void SetMaxFEV(int val) {fit_settings.maxfev = val;}
+    void SetFtol(double val) {fit_settings.ftol = val;}
+    void SetXtol(double val) {fit_settings.xtol = val;}
 
 // safeguards
     double rzerod = 1e-6; // derivatives are assumed to be zero below this radius 

@@ -228,41 +228,22 @@ bool LRFormula1::fitData(const std::vector <LRFdata> &data)
         vr.push_back(R(d.x, d.y));
         va.push_back(d.val);
     }
+    if (va.empty()) {
+        error_msg = std::string("Formula1: no data inside the domain to fit");
+        return false;
+    }
 
- //  map std::vectors to ArrayXd objects
- // caveat: the data memory is shared between two objects!
+    // Eigen views of the data (the memory is shared with the vectors above)
     Eigen::Map<Eigen::ArrayXd> x(vr.data(), static_cast<Eigen::Index>(vr.size()));
     Eigen::Map<Eigen::ArrayXd> y(va.data(), static_cast<Eigen::Index>(va.size()));
 
-// initial guess: a, s, c
+    // initial guess: a, s, c
     Eigen::VectorXd p(3);
     double amax = *std::max_element(va.begin(), va.end());
     p << amax, 1., 0.;
 
-    // Wrap with numerical differentiation
     UniFunctor functor(x, y, ftype);
-
-    Eigen::NumericalDiff<UniFunctor> numDiff(functor);
-    Eigen::LevenbergMarquardt<Eigen::NumericalDiff<UniFunctor>> lm(numDiff);
-
-    // Run LM optimization
-    lm.parameters.maxfev = 200;   // max iterations
-    lm.parameters.ftol = 1e-10;
-    lm.parameters.xtol = 1e-10;
-
-    auto status = lm.minimize(p);
-    if (status != 1) {
-//        error_msg = std::string("Formula1: LM fit failed with status ") + std::to_string(status);
-        throw std::runtime_error(std::string("Formula1: LM fit failed with status ") + std::to_string(status));
-        return false;
-    }
-
-    a = p(0);
-    s = p(1);
-    c = p(2);
-
-    ready = true;
-    return true;
+    return AcceptFit(RunLevenbergMarquardt(functor, p, fit_settings), p);
 }
 
 bool LRFormula1::addData(const std::vector <LRFdata> &data)
@@ -281,22 +262,15 @@ bool LRFormula1::addData(const std::vector <LRFdata> &data)
 bool LRFormula1::doFit()
 {
     if (!h1 || h1->GetEntriesTotal() == 0. ) {
-//        error_msg = std::string("Formula1: No binned data to fit. Call AddData() first");
-        throw std::runtime_error(std::string("Formula1: No binned data to fit. Call AddData() first"));
+        error_msg = std::string("Formula1: No binned data to fit. Call addData() first");
         return false;
     }
 
-    std::vector<double> vx(nbins), vdata(nbins), vw(nbins);
-// extract the accumulated binned data from the profile histogram
-    for (int ix=0; ix<nbins; ix++) {
-        vx[ix] = (h1->GetBinCenterX(ix));
-        vdata[ix] = (h1->GetBinMean(ix));
-        vw[ix] = (h1->GetBinEntries(ix));
-    }
-
-    Eigen::Map<Eigen::ArrayXd> x(vx.data(), nbins);
-    Eigen::Map<Eigen::ArrayXd> y(vdata.data(), nbins);
-    Eigen::Map<Eigen::ArrayXd> w(vw.data(), nbins);
+    BinnedData1D binned = ExtractBinnedData(h1, nbins);
+    Eigen::Index nfilled = binned.x.size();
+    Eigen::Map<Eigen::ArrayXd> x(binned.x.data(), nfilled);
+    Eigen::Map<Eigen::ArrayXd> y(binned.mean.data(), nfilled);
+    Eigen::Map<Eigen::ArrayXd> w(binned.weight.data(), nfilled);
 
     // vector with the fit parameters (a, s, c)
     Eigen::VectorXd p(3);
@@ -310,27 +284,20 @@ bool LRFormula1::doFit()
         p << a, s, c; 
     }
 
-    // Wrap with numerical differentiation
     UniFunctorW functor(x, y, w, ftype);
+    return AcceptFit(RunLevenbergMarquardt(functor, p, fit_settings), p);
+}
 
-    Eigen::NumericalDiff<UniFunctorW> numDiff(functor);
-    Eigen::LevenbergMarquardt<Eigen::NumericalDiff<UniFunctorW>> lm(numDiff);
-
-    // Run LM optimization
-    lm.parameters.maxfev = 200;   // max iterations
-    lm.parameters.ftol = 1e-10;
-    lm.parameters.xtol = 1e-10;
-
-    auto status = lm.minimize(p);
-    if (status != 1) {
-//        error_msg = std::string("Formula1: LM fit failed with status ") + std::to_string(status);
-        throw std::runtime_error(std::string("Formula1: LM fit failed with status ") + std::to_string(status));
+bool LRFormula1::AcceptFit(int status, const Eigen::VectorXd &fitted)
+{
+    fit_status = status;
+    if (not FitConverged(status)) {
+        error_msg = std::string("Formula1: LM fit failed with status ") + std::to_string(status);
         return false;
     }
-
-    a = p(0);
-    s = p(1);
-    c = p(2);
+    a = fitted(0);
+    s = fitted(1);
+    c = fitted(2);
     ready = true;
     return true;
 }

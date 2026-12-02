@@ -10,6 +10,7 @@
 #include <unsupported/Eigen/NumericalDiff>
 
 #include "wformula.h"
+#include "formulafit.h"
 
 class LRFormulaXY : public LRF
 {
@@ -43,14 +44,14 @@ public:
 //  VFormula-related calls
     // setters
     void SetConstant(std::string name, double val);
-    void SetParameter(std::string name, double val);
+    void SetParameter(std::string name, double val) {parameters.Set(name, val);}
     void SetExpression(std::string expr) {expression = expr;}
     // call this to update the virtual machine if parameter names or expression were changed
     std::string InitVF();  
 
     // getters
-    double GetParameter(std::string name);
-    std::vector<double> GetParVector() const {return parvals;}
+    double GetParameter(std::string name) {return parameters.Get(name);}
+    std::vector<double> GetParVector() const {return parameters.values;}
 
 // VM-debugging
     std::vector<std::string> GetPrg() {return vf->GetPrg();}
@@ -67,6 +68,8 @@ public:
 
 protected:
     void Init();
+    // records a fit's outcome; on success takes the fitted parameters
+    bool AcceptFit(int status, const Eigen::VectorXd &fitted);
 
 protected:
     double x0 = 0., y0 = 0.;  // a point of reference in the XY-plane, normally a center of a sensor
@@ -80,25 +83,20 @@ protected:
 // VFormula
     WFormula *vf = nullptr;
     std::string expression = std::string("");   // expression to parse
-    // vectors because parameters passed in a vector to functors
-    std::vector<std::string> parnames;             // parameter names
-    std::vector<double> parvals;                   // parameter values
+    FormulaParameters parameters;   // in the order the functors take them
 
 public:
-// Minimizer parameters
-    int maxfev = 200;   // max iterations
-    double ftol = 1e-5;
-    double xtol = 1e-5;
-    double qtol = -1.;
+    FitSettings fit_settings;       // defaults 200 evaluations, tolerances 1e-5
+    double qtol = -1.;              // xtol used by the last binned fit
 // Minimizer output
     Eigen::VectorXd fvec;
 //    Eigen::VectorXd fjac;
     Eigen::MatrixXd fjac;
 
  
-    void SetMaxFEV(int val) {maxfev = val;}
-    void SetFtol(int val) {ftol = val;}
-    void SetXtol(int val) {xtol = val;}
+    void SetMaxFEV(int val) {fit_settings.maxfev = val;}
+    void SetFtol(double val) {fit_settings.ftol = val;}
+    void SetXtol(double val) {fit_settings.xtol = val;}
 
 // safeguards
     bool ready = false;

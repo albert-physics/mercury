@@ -2,6 +2,7 @@
 #define LRFORMULA1_H
 
 #include "lrfradial.h"
+#include "formulafit.h"
 #include "profileHist.h"
 #include <cmath>
 
@@ -53,14 +54,21 @@ public:
 // histogram compared by LRF::GetRatio
     ProfileHist *GetFitHist() const override;
 
+    void SetMaxFEV(int val) {fit_settings.maxfev = val;}
+    void SetFtol(double val) {fit_settings.ftol = val;}
+    void SetXtol(double val) {fit_settings.xtol = val;}
+
 protected:
     void Init();
+    // records a fit's outcome; on success takes the fitted a, s, c
+    bool AcceptFit(int status, const Eigen::VectorXd &fitted);
 
 protected:
 
 // prof. histogram used for binned fitting
     ProfileHist1D *h1 = nullptr; 
     int nbins = 20;
+    FitSettings fit_settings {200, 1e-10, 1e-10};  // tighter than the other formula LRFs
 
 // formula type and parameters
     Func ftype = Gauss;
