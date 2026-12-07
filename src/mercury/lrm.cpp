@@ -105,7 +105,7 @@ void init_lrm(py::module& m){
             "raises ValueError if that sum is <= 0",
             py::arg("x"), py::arg("y"), py::arg("z"))
         .def("SimulatePhotons", &LRModel::SimulatePhotons,
-            "Distribute nphotons detected photons from (x,y,z) over the sensors (multinomial with normalised LRFs as probabilities); returns counts per sensor, all zero if the LRFs sum to <= 0. seed < 0 picks a random seed",
+            "Distribute nphotons detected photons from (x,y,z) over the sensors (multinomial with normalised LRFs as probabilities); returns counts per sensor. Raises ValueError if the LRFs sum to <= 0. seed < 0 picks a random seed",
             py::arg("x"), py::arg("y"), py::arg("z"), py::arg("nphotons"), py::arg("seed") = -1)
         .def("EvalDrvXAll", &LRModel::EvalDrvXAll)
         .def("EvalDrvYAll", &LRModel::EvalDrvYAll)

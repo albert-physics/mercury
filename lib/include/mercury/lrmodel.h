@@ -203,7 +203,7 @@ public:
     std::vector <double> EvalAll(double x, double y, double z);
     // LRFs divided by their sum over enabled sensors (disabled sensors give 0); throws std::domain_error if the sum <= 0
     std::vector <double> EvalAllNormalised(double x, double y, double z);
-    // distribute nphotons over enabled sensors (multinomial); all zero if the LRFs sum <= 0; seed < 0 means random seed
+    // distribute nphotons over enabled sensors (multinomial); throws std::domain_error if the LRFs sum <= 0; seed < 0 means random seed
     std::vector <int> SimulatePhotons(double x, double y, double z, int nphotons, long long seed = -1);
     std::vector <double> EvalList(std::vector <int> list, double x, double y, double z);   
     std::vector <double> EvalDrvXAll(double x, double y, double z);

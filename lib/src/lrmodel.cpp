@@ -402,21 +402,10 @@ std::vector <int> LRModel::SimulatePhotons(double x, double y, double z, int nph
 {
     std::vector <int> counts(GetSensorCount(), 0);
 
-    // no light outside the LRF domain (sum <= 0) instead of the error EvalAllNormalised would throw
-    std::vector <double> probabilities = EvalAll(x, y, z);
-    for (int id : GetDisabledList())
-        probabilities[id] = 0.;
-    double sum = std::accumulate(probabilities.begin(), probabilities.end(), 0.);
-    if (sum <= 0)
-        return counts;
-
-    // negative LRF values (possible in unconstrained fits) get zero probability; discrete_distribution normalises
+    // negative LRF values (possible in unconstrained fits) get zero probability
+    std::vector <double> probabilities = EvalAllNormalised(x, y, z);
     for (double &probability : probabilities)
         probability = std::max(probability, 0.);
-
-    bool any_light = std::any_of(probabilities.begin(), probabilities.end(), [](double p) { return p > 0; });
-    if (not any_light)
-        return counts;
 
     std::mt19937_64 rng;
     if (seed < 0)
