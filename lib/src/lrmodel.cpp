@@ -11,6 +11,8 @@
 #include <random>
 #include <algorithm>
 #include <numeric>
+#include <stdexcept>
+#include <string>
 
 double LRSensor::GetRadius() const
 {
@@ -387,7 +389,9 @@ std::vector <double> LRModel::EvalAllNormalised(double x, double y, double z)
 
     double sum = std::accumulate(fractions.begin(), fractions.end(), 0.);
     if (sum <= 0)
-        return std::vector <double> (fractions.size(), 0.);
+        throw std::domain_error("EvalAllNormalised: LRFs sum to " + std::to_string(sum) + " at (x, y, z) = ("
+                                + std::to_string(x) + ", " + std::to_string(y) + ", " + std::to_string(z)
+                                + "), so they cannot be normalised");
 
     for (double &fraction : fractions)
         fraction /= sum;
@@ -398,8 +402,15 @@ std::vector <int> LRModel::SimulatePhotons(double x, double y, double z, int nph
 {
     std::vector <int> counts(GetSensorCount(), 0);
 
-    // negative LRF values (possible in unconstrained fits) get zero probability
-    std::vector <double> probabilities = EvalAllNormalised(x, y, z);
+    // no light outside the LRF domain (sum <= 0) instead of the error EvalAllNormalised would throw
+    std::vector <double> probabilities = EvalAll(x, y, z);
+    for (int id : GetDisabledList())
+        probabilities[id] = 0.;
+    double sum = std::accumulate(probabilities.begin(), probabilities.end(), 0.);
+    if (sum <= 0)
+        return counts;
+
+    // negative LRF values (possible in unconstrained fits) get zero probability; discrete_distribution normalises
     for (double &probability : probabilities)
         probability = std::max(probability, 0.);
 
