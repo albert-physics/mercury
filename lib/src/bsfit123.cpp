@@ -7,6 +7,9 @@
 #include <Eigen/SparseQR>
 #include <Eigen/OrderingMethods>
 
+#include <cmath>
+#include <limits>
+
 // #include <iostream>
 
 using Eigen::MatrixXd;
@@ -344,7 +347,14 @@ bool BSfit::SolveQuadProg(MatrixXd &CI, VectorXd &ci0, MatrixXd &CE, VectorXd &c
     g0 = (y.transpose()*A)*(-1.);
 
 // all prepared - call the solver
-    residual = solve_quadprog(G, g0,  CE, ce0,  CI, ci0, x);
+    double cost = solve_quadprog(G, g0,  CE, ce0,  CI, ci0, x);
+    if (!std::isfinite(cost) || !x.allFinite()) {
+        error_msg = "QuadProg: no solution (constraints are inconsistent or the problem is degenerate)";
+        residual = std::numeric_limits<double>::quiet_NaN();
+        return false;
+    }
+// report the same quantity as the unconstrained solvers: ||Ax - y||
+    residual = (A*x - y).norm();
     return true;
 }
 
@@ -761,7 +771,8 @@ bool BSfit2D::BinnedFit()
 bool BSfit2D::WeightedFit(int npts, double const *datax, double const *datay, double const *data, double const *dataw)
 {
     MkLinSystem(npts, datax, datay, data, dataw);
-    return SolveLinSystem();
+    status = SolveLinSystem();
+    return status;
 }
 
 bool BSfit2D::Fit(std::vector <double> &datax, std::vector <double> &datay, std::vector <double> &data)
@@ -895,8 +906,14 @@ void BSfit3D::SetBinningAuto()
 {
     // number of bins can't be less then number of basis functions in the spline
     // we set it (somewhat arbitrarily) to 2 times number of intervals in each direction
-    // this gives 8 bins per elementary box (safe down to 3x3x3 3D splines)
-    SetBinning(bs->GetNintX()*2, bs->GetNintY()*2, bs->GetNintZ()*2);
+    // this gives 8 bins per elementary box for 3x3x3 3D splines
+    // for smaller nints lambda safebins increases this factor to keep nbins >= nint+3
+
+    auto safebins = [](int nint) {return nint > 2 ? 2 : nint > 1 ? 3 : 4;};
+    int xint = bs->GetNintX();
+    int yint = bs->GetNintY();
+    int zint = bs->GetNintY();
+    SetBinning(xint * safebins(xint), yint * safebins(yint), zint * safebins(zint));
 }
 
 void BSfit3D::AddData(double const x, double const y, double const z, double const f)

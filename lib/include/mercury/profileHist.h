@@ -22,8 +22,8 @@ public:
     void Add(double x) {sum += x; sum2 += x*x; cnt += 1.0;}
     void Add(double x, double w) {sum += x*w; sum2 += x*x*w; cnt += w;}
     double GetEntries() const {return cnt;}
-    double GetMean() const {return sum/cnt;}
-    double GetSigma() const {return sqrt((sum2-sum*sum/cnt)/cnt);}
+    double GetMean() const {return cnt > 0 ? sum/cnt : 0.;}
+    double GetSigma() const {return cnt > 0 ? sqrt((sum2-sum*sum/cnt)/cnt) : 0.;}
     void Clear() {sum = 0.; sum2 = 0.; cnt = 0.;}
 };
 
@@ -36,6 +36,7 @@ private:
     double xmin, ymin, zmin;
     double xmax, ymax, zmax;
     double dx, dy, dz;
+    double drvx, drvy, drvz;
     std::vector <PHCell> data;
 
 public:
@@ -44,9 +45,11 @@ public:
     ProfileHist(int x_dim, double x_min, double x_max, int y_dim, double y_min, double y_max,
                 int z_dim, double z_min, double z_max);
 
-    int LocateX(double x) const {return (int)((x-xmin)/dx*xdim);}
-    int LocateY(double y) const {return ndim>=2 ? (int)((y-ymin)/dy*ydim) : 0;}
-    int LocateZ(double z) const {return ndim>=3 ? (int)((z-zmin)/dz*zdim) : 0;}
+//  (int) truncates negative numbers above -1 to zero populating zero bin with extra events
+// +1 and -1 trick is used to avoid this               
+    int LocateX(double x) const {return !std::isnan(x) ? (int)((x-xmin)*drvx+1)-1 : -1;}
+    int LocateY(double y) const {return ndim<2 ? 0 : !std::isnan(y) ? (int)((y-ymin)*drvy+1)-1 : -1;}
+    int LocateZ(double z) const {return ndim<3 ? 0 : !std::isnan(z) ? (int)((z-zmin)*drvz+1)-1 : -1;}
 
     void Clear();
     bool Fill(double x, double t);

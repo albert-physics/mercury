@@ -36,6 +36,7 @@ class BsplineBase
         Vector4d PowerVecDrv2(double x) const;
         bool IsReady() const {return fReady;}
         bool isInvalid() const { return !fValid; }
+        std::string Version() {return "2.0";}
     protected:
         Matrix4d B; // matrix of UCBS coefficients
 // flags
@@ -59,7 +60,7 @@ public:
     BsplineBasis1d(double xmin, double xmax, int n_int);
     BsplineBasis1d(const BsplineBasis1d &obj);
     void Init(double xmin, double xmax, int n_int);
-    void SetRange(double xmin, double xmax) {xl = xmin; xr = xmax; dx = xr-xl;}
+    void SetRange(double xmin, double xmax) {Init(xmin, xmax, nint);}
     void GetRange(double *xmin, double *xmax) const {*xmin = xl;	*xmax = xr;}
     double GetXmin() const {return xl;}
     double GetXmax() const {return xr;}
@@ -275,7 +276,7 @@ class Bspline3d : public BsplineBasis3d
         Bspline3d(double xmin, double xmax, int n_intx, double ymin, double ymax, int n_inty,
                    double zmin, double zmax, int n_intz);
         Bspline3d(BsplineBasis3d &base);
-        void Init();
+        ~Bspline3d();
         double Eval(double x, double y, double z) const;
         std::vector <double> Eval (std::vector <double> &vx, std::vector <double> &vy, std::vector <double> &vz) const;
         double Eval_greedy(double x, double y, double z) const;
@@ -293,6 +294,8 @@ class Bspline3d : public BsplineBasis3d
         Json_object GetJsonObject() const;
         std::string GetJsonString() const;
 #endif
+    protected:
+        void Init();
 
 	private:
         std::vector <Bspline2d*> Zplane; // using 2D splines to do part of the housekeeping

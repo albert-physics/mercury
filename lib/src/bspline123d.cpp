@@ -89,6 +89,21 @@ std::vector <double> BsplineBasis1d::GetNodes() const
 // returns true if spline is valid and x is inside the domain
 bool BsplineBasis1d::Locate(double x, int *idx, double *xf) const
 {
+    if (!fValid || !(x >= xl && x <= xr))   // also rejects NaN
+        return false;
+
+    double xi = (x - xl)*drvx;
+    int i = (int)xi;                        // xi is in [0, nint] here, so no overflow
+    if (i >= nint)                          // x == xr, or rounding pushed xi up to nint
+        i = nint - 1;
+
+    *idx = i;
+    *xf  = xi - i;
+    return true;
+}
+/*
+bool BsplineBasis1d::Locate(double x, int *idx, double *xf) const
+{
     if (!fValid)
         return false;
 // special case: right edge of the domain (x == xr)
@@ -107,7 +122,7 @@ bool BsplineBasis1d::Locate(double x, int *idx, double *xf) const
     *idx = _idx;
     return true;
 }
-
+*/
 double BsplineBasis1d::Basis(double x, int n) const
 {
     int ix;
@@ -731,6 +746,12 @@ Bspline3d::Bspline3d(BsplineBasis3d &base) : BsplineBasis3d(base)
     Init();
 }
 
+Bspline3d::~Bspline3d()
+{
+    for (Bspline2d *p : Zplane)
+        delete p;
+}
+
 void Bspline3d::Init()
 {
     for (int i=0; i<nbasz; i++) {
@@ -825,9 +846,10 @@ bool Bspline3d::SetZplane(int iz, Bspline2d *tps)
     if (iz<0 || iz>=Zplane.size())
         return false;
 
-    if (Zplane[iz])
+    if (Zplane[iz] != tps) {
         delete Zplane[iz];
-    Zplane[iz]=tps;
+        Zplane[iz]=tps;
+    }
     return true;
 }
 

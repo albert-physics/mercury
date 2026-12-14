@@ -211,6 +211,7 @@ void init_lrm(py::module& m){
         .def("Basis", (std::vector <double> (Bspline1d::*) (std::vector <double> &vx, int n) const) &Bspline1d::Basis)
         .def("BasisDrv", (double (Bspline1d::*)(double x, int n) const) &Bspline1d::BasisDrv)
         .def("BasisDrv", (std::vector <double> (Bspline1d::*) (std::vector <double> &vx, int n) const) &Bspline1d::BasisDrv)
+        .def("Version", (std::string(Bspline1d::*)()) &Bspline1d::Version)
         ;
 
     py::class_<Bspline2d>(m, "Spline2D")

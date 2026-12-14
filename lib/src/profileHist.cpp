@@ -24,9 +24,11 @@ bool ProfileHist::Fill(double x, double t)
     if (ndim>1) 
         return false; 
     int ix = LocateX(x);
-    if (ix>=0 && ix<xdim)
+    if (ix>=0 && ix<xdim) {
         data[ix].Add(t);
-    return true;    
+        return true;
+    }
+    return false;    
 }
 
 bool ProfileHist::Fill(double x, double y, double t)
@@ -35,9 +37,11 @@ bool ProfileHist::Fill(double x, double y, double t)
         return false;
     int ix = LocateX(x);
     int iy = LocateY(y);
-    if (ix>=0 && ix<xdim && iy>=0 && iy<ydim)
+    if (ix>=0 && ix<xdim && iy>=0 && iy<ydim) {
         data[ix+iy*xdim].Add(t);
-    return true;    
+        return true;
+    }
+    return false;    
 }
 
 bool ProfileHist::Fill(double x, double y, double z, double t)
@@ -45,9 +49,11 @@ bool ProfileHist::Fill(double x, double y, double z, double t)
     int ix = LocateX(x);
     int iy = LocateY(y);
     int iz = LocateZ(z);
-    if (ix>=0 && ix<xdim && iy>=0 && iy<ydim && iz>=0 && iz<zdim)
+    if (ix>=0 && ix<xdim && iy>=0 && iy<ydim && iz>=0 && iz<zdim) {
         data[ix+(iy+iz*ydim)*xdim].Add(t);
-    return true;
+        return true;
+    }
+    return false; 
 }
 
 bool ProfileHist::Fill(std::vector <double> &x, std::vector <double> &t)
@@ -92,6 +98,7 @@ ProfileHist::ProfileHist(int x_dim, double x_min, double x_max) : xdim(x_dim), x
     data.resize(xdim);
     dx = xmax - xmin;
     ndim = 1;
+    drvx = xdim/dx;
     ydim = zdim = 1;
 }
 
@@ -101,6 +108,8 @@ ProfileHist::ProfileHist(int x_dim, double x_min, double x_max, int y_dim, doubl
     data.resize(xdim*ydim);
     dx = xmax - xmin;
     dy = ymax - ymin;
+    drvx = xdim/dx;
+    drvy = ydim/dy;
     ndim = 2;
     zdim = 1;
 }
@@ -113,6 +122,9 @@ ProfileHist::ProfileHist(int x_dim, double x_min, double x_max, int y_dim, doubl
     dx = xmax - xmin;
     dy = ymax - ymin;
     dz = zmax - zmin;
+    drvx = xdim/dx;
+    drvy = ydim/dy;
+    drvz = zdim/dz;
     ndim = 3;
 }
 

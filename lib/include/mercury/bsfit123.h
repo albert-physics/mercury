@@ -13,7 +13,7 @@
 //class ProfileHist2D;
 //class ProfileHist3D;
 
-// Classes managing constraints for QuqdProg
+// Classes managing constraints for QuadProg
 
 class Constraints
 {
@@ -80,7 +80,7 @@ public:
 protected:
     Method method = Auto;
 // number of basis functions
-    int nbas;
+    int nbas = 0;
 // Linear Least Squares
 // components of the linear system
     Eigen::MatrixXd A;
@@ -90,16 +90,16 @@ protected:
     double min_weight = 1;  // minimal accepted bin count
     double missing_factor = 1; // multiplication factor for 2nd derivative
 // feedback from linear solver
-    bool status;
-    double residual;
-    double svd_condition; // condition number from SVD
+    bool status = false;
+    double residual = 0.;
+    double svd_condition = 0.; // condition number from SVD
 // Quadratic Programming           
     Eigen::MatrixXd G;
     Eigen::VectorXd g0;
 // Error reporting       
     std::string error_msg;
 // Options
-    bool sparse;     // use sparse QR for unconstrained fit - EXPERIMENTAL   
+    bool sparse = false;     // use sparse QR for unconstrained fit - EXPERIMENTAL   
 //public:
 //    EIGEN_MAKE_ALIGNED_OPERATOR_NEW
 };
