@@ -94,7 +94,8 @@ double Reconstructor::getSumSignal()
 {
     double sum = 0.;
     for (int i=0; i<nsensors; i++)
-        sum += A[i];
+        if (!lrm->IsDisabled(i))
+            sum += A[i];
     return sum;
 }
 
@@ -102,7 +103,8 @@ double Reconstructor::getSumLRF(double x, double y, double z)
 {
     double sum = 0.;
     for (int i=0; i<nsensors; i++)
-        sum += lrm->Eval(i, x, y, z);
+        if (!lrm->IsDisabled(i))
+            sum += lrm->Eval(i, x, y, z);
     return sum;
 }
 
@@ -325,7 +327,10 @@ bool RecMinuit::ProcessEvent(std::vector <double> &a, std::vector <bool> &sat, s
 // determine active sensors and see if there are enough for reconstruction
 
     checkActive();
-    rec_dof = Active.size() - ndim;
+// Fitted parameters: x, y, z unless fixed, and the energy, which with setAutoE is computed
+// from the data at each step instead of being a Minuit variable
+    rec_dof = Active.size() - RootMinimizer->NFree() - (fAutoE ? 1 : 0);
+//    rec_dof = Active.size() - ndim;
     if (rec_dof < 1) {
         rec_status = 6;
         return false;
