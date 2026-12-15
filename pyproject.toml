@@ -1,5 +1,5 @@
 [build-system]
-requires = ["pybind11", "scikit-build-core>=0.10"]
+requires = ["pybind11", "scikit-build-core>=0.10", "setuptools-scm>=8"]
 build-backend = "scikit_build_core.build"
 
 
@@ -27,8 +27,7 @@ classifiers = [
   "Topic :: Scientific/Engineering",
   "Typing :: Typed",
 ]
-#dynamic = ["version"]
-version = "1.0.0"
+dynamic = ["version"]
 dependencies = []
 
 [project.optional-dependencies]
@@ -53,6 +52,14 @@ Homepage = ""
 "Bug Tracker" = "/issues"
 Discussions = "/discussions"
 Changelog = "/releases"
+
+
+[tool.scikit-build]
+metadata.version.provider = "scikit_build_core.metadata.setuptools_scm"
+sdist.include = ["src/mercury/_version.py"]
+
+[tool.setuptools_scm]
+version_file = "src/mercury/_version.py"
 
 
 [tool.uv]
